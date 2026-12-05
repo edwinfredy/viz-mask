@@ -303,27 +303,28 @@ function App() {
       <main className="text-entry">
         <h1>VizMask</h1>
         <h2>A Simple Network Subnet Mask Visualizer</h2>
-        <label>Enter an IP Address:</label>
-        <div className="address-input-region">
-          <div className="octet-inputs">
-            {octets.map((octet, index) => (
-              <div className="octet-input" key={index}>
-                <input
-                  id={`octet-${index + 1}`}
-                  name={`octet-${index + 1}`}
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={3}
-                  aria-label={`Octet ${index + 1}`}
-                  value={octet}
-                  disabled={isAnimating}
-                  onChange={(event) => handleOctetChange(index, event.target.value)}
-                />
-                {index < 3 && <span aria-hidden="true">.</span>}
-              </div>
-            ))}
-          </div>
+        <label htmlFor="octet-1">Enter an IP Address:</label>
+        <div className="octet-inputs">
+          {octets.map((octet, index) => (
+            <div className="octet-input" key={index}>
+              <input
+                id={`octet-${index + 1}`}
+                name={`octet-${index + 1}`}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={3}
+                aria-label={`Octet ${index + 1}`}
+                value={octet}
+                disabled={isAnimating}
+                onChange={(event) => handleOctetChange(index, event.target.value)}
+              />
+              {index < 3 && <span aria-hidden="true">.</span>}
+            </div>
+          ))}
+        </div>
+        <div className="prefix-input-region">
+          <label htmlFor="mask-bits">Enter the prefix length:</label>
           <div className="mask-bits-input">
             <span aria-hidden="true">/</span>
             <input

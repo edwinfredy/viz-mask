@@ -24,16 +24,15 @@
   font-weight: 600;
 }
 
-.address-input-region {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(72px, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-
 .octet-inputs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.prefix-input-region {
+  display: grid;
+  justify-items: start;
   gap: 8px;
 }
 
@@ -42,6 +41,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  width: 120px;
   color: var(--text-color);
   font-weight: 600;
 }
