@@ -15,6 +15,9 @@ function App() {
   const [andResult, setAndResult] = useState('')
   const [activeAndIndex, setActiveAndIndex] = useState(-1)
   const [delimiterCount, setDelimiterCount] = useState(0)
+  const [decimalOctets, setDecimalOctets] = useState<string[]>([])
+  const [decimalMaskOctets, setDecimalMaskOctets] = useState<string[]>([])
+  const [revealedLabelLength, setRevealedLabelLength] = useState(0)
   const [segmentColors, setSegmentColors] = useState<string[]>([])
   const [visualizedText, setVisualizedText] = useState('')
   const [binarySegments, setBinarySegments] = useState<string[]>([])
@@ -35,7 +38,10 @@ function App() {
     'Padding Mask to 32 Bits',
     'ANDing bits',
     'Returning Octet Delimiters',
+    'Converting Octets to Decimal',
   ]
+  const networkAddressLabel = ' is the network address'
+  const subnetMaskLabel = ' is the subnet mask'
 
   useEffect(() => {
     return () => {
@@ -107,6 +113,9 @@ function App() {
     setAndResult('')
     setActiveAndIndex(-1)
     setDelimiterCount(0)
+    setDecimalOctets([])
+    setDecimalMaskOctets([])
+    setRevealedLabelLength(0)
     setStage(0)
   }
 
@@ -240,6 +249,34 @@ function App() {
         setDelimiterCount(index + 1)
       }
     }
+    else if (stage === 6) {
+      setStage(7)
+      const convertedOctets: string[] = []
+      const convertedMaskOctets: string[] = []
+      const mask = `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`
+
+      for (let index = 0; index < 4; index += 1) {
+        await delay()
+        const octetBits = andResult.slice(index * 8, index * 8 + 8)
+        convertedOctets.push(Number.parseInt(octetBits, 2).toString(10))
+        const maskOctetBits = mask.slice(index * 8, index * 8 + 8)
+        convertedMaskOctets.push(
+          Number.parseInt(maskOctetBits, 2).toString(10),
+        )
+        setDecimalOctets([...convertedOctets])
+        setDecimalMaskOctets([...convertedMaskOctets])
+      }
+
+      await delay(1000)
+      const labelLength = Math.max(
+        networkAddressLabel.length,
+        subnetMaskLabel.length,
+      )
+      for (let index = 1; index <= labelLength; index += 1) {
+        await delay(40)
+        setRevealedLabelLength(index)
+      }
+    }
 
     setIsAnimating(false)
   }
@@ -328,7 +365,26 @@ function App() {
                     )
                   })
                 })()
-              : stage === 5
+              : stage === 7
+                ? (
+                    <>
+                      {Array.from({ length: 4 }, (_, index) => (
+                        <span key={index}>
+                          <span
+                            className="character-highlight"
+                            style={{ backgroundColor: segmentColors[0] }}
+                          >
+                            {decimalOctets[index] ?? andResult.slice(index * 8, index * 8 + 8)}
+                          </span>
+                          {index < 3 && <span aria-hidden="true">.</span>}
+                        </span>
+                      ))}
+                      {revealedLabelLength > 0 && (
+                        <span>{networkAddressLabel.slice(0, revealedLabelLength)}</span>
+                      )}
+                    </>
+                  )
+                : stage === 5
                 ? Array.from(andResult, (bit, index) => (
                     <span
                       className="character-highlight and-result-bit"
@@ -388,7 +444,34 @@ function App() {
         </div>
         <div className="conversion-display">
           <output className="conversion-result" aria-live="polite">
-            {stage === 5 || stage === 6 ? (
+            {stage === 7 ? (
+              <>
+                {Array.from({ length: 4 }, (_, index) => {
+                  const maskOctetBits = `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`.slice(
+                    index * 8,
+                    index * 8 + 8,
+                  )
+                  const maskOctetValue = Number.parseInt(maskOctetBits, 2)
+                  return (
+                    <span key={index}>
+                      <span
+                        className="character-highlight"
+                        style={{
+                          backgroundColor:
+                            maskOctetValue === 0 ? paddingColor : segmentColors[4],
+                        }}
+                      >
+                        {decimalMaskOctets[index] ?? maskOctetBits}
+                      </span>
+                      {index < 3 && <span aria-hidden="true">.</span>}
+                    </span>
+                  )
+                })}
+                {revealedLabelLength > 0 && (
+                  <span>{subnetMaskLabel.slice(0, revealedLabelLength)}</span>
+                )}
+              </>
+            ) : stage >= 5 ? (
               Array.from(
                 `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`,
                 (bit, index) => {
@@ -411,7 +494,7 @@ function App() {
                           </span>
                         )}
                       </span>
-                      {stage === 6 &&
+                      {stage >= 6 &&
                         (index + 1) % 8 === 0 &&
                         index < 31 &&
                         (index + 1) / 8 <= delimiterCount && (
@@ -457,7 +540,7 @@ function App() {
             )}
           </div>
           <div className="primary-action-slot">
-            {!isAnimating && (stage < 6 ? (
+            {!isAnimating && (stage < 7 ? (
               <button
                 className={stage > 0 ? 'keep-going-button' : undefined}
                 type="button"
@@ -478,6 +561,9 @@ function App() {
                   setAndResult('')
                   setActiveAndIndex(-1)
                   setDelimiterCount(0)
+                  setDecimalOctets([])
+                  setDecimalMaskOctets([])
+                  setRevealedLabelLength(0)
                   handleTextChange('')
                 }}
               >
