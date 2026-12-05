@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
-const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-
 function createHighlightColor() {
   return `hsl(${Math.floor(Math.random() * 360)} 75% 84%)`
 }
@@ -11,16 +9,10 @@ function App() {
   const [text, setText] = useState('')
   const [octets, setOctets] = useState(['', '', '', ''])
   const [maskBits, setMaskBits] = useState('')
+  const [segmentColors, setSegmentColors] = useState<string[]>([])
   const [visualizedText, setVisualizedText] = useState('')
-  const [characterColors, setCharacterColors] = useState<string[]>([])
-  const [sextetColors, setSextetColors] = useState<string[]>([])
-  const [finalPaddingColor, setFinalPaddingColor] = useState('')
-  const [encodedGroupCount, setEncodedGroupCount] = useState(0)
   const [binarySegments, setBinarySegments] = useState<string[]>([])
-  const [binaryConvertedCount, setBinaryConvertedCount] = useState(0)
   const [mergedSegmentCount, setMergedSegmentCount] = useState(0)
-  const [binaryPaddingNeeded, setBinaryPaddingNeeded] = useState(false)
-  const [finalPaddingNeeded, setFinalPaddingNeeded] = useState(false)
   const [stage, setStage] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
   const timers = useRef<number[]>([])
@@ -33,17 +25,7 @@ function App() {
     'Enter Some Text',
     'Converting to Binary',
     'Removing Spaces',
-    'Dividing Into Groups of 6 Bits',
-    'Padding Last Group to Make 6 Bits (if needed)',
-    'Converting Groups to Decimal',
-    'Mapping Decimals to Base64 Characters',
-    'Adding Final Padding (if needed)',
-    'Removing Spaces',
   ]
-  const divisionGroups = visualizedText.split(' ')
-  const hasFinalPadding =
-    stage === 7 && divisionGroups[divisionGroups.length - 1].startsWith('=')
-  const base64GroupCount = divisionGroups.length - (hasFinalPadding ? 1 : 0)
 
   useEffect(() => {
     return () => {
@@ -78,46 +60,38 @@ function App() {
 
   function handleTextChange(value: string) {
     if (isAnimating) return
-    const previousCharacters = Array.from(text)
-    const nextCharacters = Array.from(value)
-    let unchangedPrefixLength = 0
-    while (
-      unchangedPrefixLength < previousCharacters.length &&
-      unchangedPrefixLength < nextCharacters.length &&
-      previousCharacters[unchangedPrefixLength] === nextCharacters[unchangedPrefixLength]
-    ) {
-      unchangedPrefixLength += 1
-    }
-
-    let unchangedSuffixLength = 0
-    while (
-      unchangedSuffixLength < previousCharacters.length - unchangedPrefixLength &&
-      unchangedSuffixLength < nextCharacters.length - unchangedPrefixLength &&
-      previousCharacters[previousCharacters.length - unchangedSuffixLength - 1] ===
-        nextCharacters[nextCharacters.length - unchangedSuffixLength - 1]
-    ) {
-      unchangedSuffixLength += 1
-    }
-
-    const newCharacterCount =
-      nextCharacters.length - unchangedPrefixLength - unchangedSuffixLength
-    const nextCharacterColors = [
-      ...characterColors.slice(0, unchangedPrefixLength),
-      ...Array.from({ length: newCharacterCount }, createHighlightColor),
-      ...characterColors.slice(previousCharacters.length - unchangedSuffixLength),
-    ]
-
     setText(value)
     setVisualizedText('')
-    setCharacterColors(nextCharacterColors)
-    setSextetColors([])
-    setFinalPaddingColor('')
-    setEncodedGroupCount(0)
+    const previousSegments = Array.from(text.matchAll(/\d+/g), (match) => match[0])
+    const nextSegments = Array.from(value.matchAll(/\d+/g), (match) => match[0])
+    let unchangedSegmentPrefix = 0
+    while (
+      unchangedSegmentPrefix < previousSegments.length &&
+      unchangedSegmentPrefix < nextSegments.length &&
+      previousSegments[unchangedSegmentPrefix] === nextSegments[unchangedSegmentPrefix]
+    ) {
+      unchangedSegmentPrefix += 1
+    }
+
+    let unchangedSegmentSuffix = 0
+    while (
+      unchangedSegmentSuffix < previousSegments.length - unchangedSegmentPrefix &&
+      unchangedSegmentSuffix < nextSegments.length - unchangedSegmentPrefix &&
+      previousSegments[previousSegments.length - unchangedSegmentSuffix - 1] ===
+        nextSegments[nextSegments.length - unchangedSegmentSuffix - 1]
+    ) {
+      unchangedSegmentSuffix += 1
+    }
+
+    const changedSegmentCount =
+      nextSegments.length - unchangedSegmentPrefix - unchangedSegmentSuffix
+    setSegmentColors([
+      ...segmentColors.slice(0, unchangedSegmentPrefix),
+      ...Array.from({ length: changedSegmentCount }, createHighlightColor),
+      ...segmentColors.slice(previousSegments.length - unchangedSegmentSuffix),
+    ])
     setBinarySegments([])
-    setBinaryConvertedCount(0)
     setMergedSegmentCount(0)
-    setBinaryPaddingNeeded(false)
-    setFinalPaddingNeeded(false)
     setStage(0)
   }
 
@@ -130,14 +104,21 @@ function App() {
     const nextOctets = [...octets]
     nextOctets[index] = octetValue
     setOctets(nextOctets)
-    handleTextChange(nextOctets.join('.'))
+    handleTextChange(
+      `${nextOctets.join('.')}${maskBits !== '' ? `/${maskBits}` : ''}`,
+    )
   }
 
   function handleMaskBitsChange(value: string) {
     if (isAnimating) return
 
     const digitsOnly = value.replace(/\D/g, '').slice(0, 2)
-    setMaskBits(digitsOnly === '' ? '' : String(Math.min(Number(digitsOnly), 32)))
+    const nextMaskBits =
+      digitsOnly === '' ? '' : String(Math.min(Number(digitsOnly), 32))
+    setMaskBits(nextMaskBits)
+    handleTextChange(
+      `${octets.join('.')}${nextMaskBits !== '' ? `/${nextMaskBits}` : ''}`,
+    )
   }
 
   async function keepGoing() {
@@ -148,22 +129,20 @@ function App() {
 
     if (stage === 0) {
       setStage(1)
-      const characters = Array.from(text)
+      const characters = octets.map((octet) =>
+        Number(octet).toString(2).padStart(8, '0'),
+      )
       const binaryGroups: string[] = []
-      setBinarySegments(characters)
-      setBinaryConvertedCount(0)
+      setBinarySegments(octets)
 
       for (let index = 0; index < characters.length; index += 1) {
         await delay()
-        const bytes = new TextEncoder().encode(characters[index])
-        const characterBinary = Array.from(bytes, (byte) =>
-          byte.toString(2).padStart(8, '0'),
-        ).join('')
-        binaryGroups.push(characterBinary)
-        setBinarySegments([...binaryGroups, ...characters.slice(index + 1)])
-        setBinaryConvertedCount(index + 1)
-        const remainingText = characters.slice(index + 1).join('')
-        setVisualizedText(`${binaryGroups.join(' ')}${remainingText ? ` ${remainingText}` : ''}`)
+        binaryGroups.push(characters[index])
+        setBinarySegments([...binaryGroups, ...octets.slice(index + 1)])
+        const remainingText = octets.slice(index + 1).join(' ')
+        setVisualizedText(
+          `${binaryGroups.join(' ')}${remainingText ? ` ${remainingText}` : ''}`,
+        )
       }
     }
 
@@ -176,86 +155,6 @@ function App() {
         await delay()
         animatedText = animatedText.replace(' ', '')
         setMergedSegmentCount(index + 2)
-        setVisualizedText(animatedText)
-      }
-    }
-
-    else if (stage === 2) {
-      setStage(3)
-      let animatedText = visualizedText
-      const separatorCount = Math.floor((visualizedText.length - 1) / 6)
-      setSextetColors(Array.from({ length: separatorCount }, createHighlightColor))
-      for (let index = 0; index < separatorCount; index += 1) {
-        await delay()
-        const insertionIndex = (index + 1) * 6 + index
-        animatedText = `${animatedText.slice(0, insertionIndex)} ${animatedText.slice(insertionIndex)}`
-        setVisualizedText(animatedText)
-      }
-    }
-
-    else if (stage === 3) {
-      setStage(4)
-      const groups = visualizedText.split(' ')
-      const lastGroupIndex = groups.length - 1
-      const paddingNeeded = groups[lastGroupIndex]
-        ? 6 - groups[lastGroupIndex].length
-        : 0
-      setBinaryPaddingNeeded(paddingNeeded > 0)
-      for (let index = 0; index < paddingNeeded; index += 1) {
-        await delay()
-        groups[lastGroupIndex] += '0'
-        setVisualizedText(groups.join(' '))
-      }
-    }
-
-    else if (stage === 4) {
-      setStage(5)
-      const groups = visualizedText.split(' ')
-      for (let index = 0; index < groups.length; index += 1) {
-        await delay()
-        groups[index] = Number.parseInt(groups[index], 2).toString(10)
-        setVisualizedText(groups.join(' '))
-      }
-    }
-
-    else if (stage === 5) {
-      setStage(6)
-      const decimals = visualizedText.split(' ')
-      let animatedText = visualizedText
-      let offset = 0
-      for (let index = 0; index < decimals.length; index += 1) {
-        await delay()
-        const decimal = decimals[index]
-        const character = BASE64_ALPHABET.charAt(Number(decimal))
-        const replacedLength = decimal.length
-        animatedText = `${animatedText.slice(0, offset)}${character}${animatedText.slice(offset + replacedLength)}`
-        setVisualizedText(animatedText)
-        offset += character.length + (index < decimals.length - 1 ? 1 : 0)
-      }
-    }
-
-    else if (stage === 6) {
-      setStage(7)
-      const base64CharacterCount = visualizedText.replace(/ /g, '').length
-      setEncodedGroupCount(base64CharacterCount)
-      const paddingNeeded = (4 - (base64CharacterCount % 4)) % 4
-      setFinalPaddingNeeded(paddingNeeded > 0)
-      setFinalPaddingColor(paddingNeeded > 0 ? createHighlightColor() : '')
-      let animatedText = visualizedText
-      for (let index = 0; index < paddingNeeded; index += 1) {
-        await delay()
-        animatedText += index === 0 ? ' =' : '='
-        setVisualizedText(animatedText)
-      }
-    }
-
-    else if (stage === 7) {
-      setStage(8)
-      let animatedText = visualizedText
-      const spaceCount = visualizedText.split(' ').length - 1
-      for (let index = 0; index < spaceCount; index += 1) {
-        await delay()
-        animatedText = animatedText.replace(' ', '')
         setVisualizedText(animatedText)
       }
     }
@@ -274,29 +173,6 @@ function App() {
       pendingDelayRef.current = null
     }
   }
-
-  let finalBase64CharacterIndex = 0
-  const finalOutput = Array.from(visualizedText, (character, index) => {
-    if (character === ' ') return character
-
-    const isPadding = character === '='
-    const backgroundColor = isPadding
-      ? finalPaddingColor
-      : finalBase64CharacterIndex < encodedGroupCount - 1
-        ? sextetColors[finalBase64CharacterIndex]
-        : characterColors[0]
-    if (!isPadding) finalBase64CharacterIndex += 1
-
-    return (
-      <span
-        className="character-highlight"
-        key={index}
-        style={{ backgroundColor }}
-      >
-        {character}
-      </span>
-    )
-  })
 
   const isMaskComplete = octets.every(
     (octet) => octet !== '' && Number(octet) <= 255,
@@ -348,25 +224,37 @@ function App() {
         <div className="conversion-display" aria-live="polite">
           <output className="conversion-result">
             {stage === 0
-              ? Array.from(text, (character, index) => (
-                  <span
-                    className="character-highlight"
-                    key={index}
-                    style={{ backgroundColor: characterColors[index] }}
-                  >
-                    {character}
-                  </span>
-                ))
+              ? (() => {
+                  let segmentIndex = 0
+                  return text.split(/([./])/).map((part, index) => {
+                    if (!part) return null
+                    if (part === '.' || part === '/') {
+                      return <span key={index}>{part}</span>
+                    }
+
+                    const currentSegmentIndex = segmentIndex
+                    segmentIndex += 1
+                    return (
+                      <span
+                        className="character-highlight"
+                        key={index}
+                        style={{ backgroundColor: segmentColors[currentSegmentIndex] }}
+                      >
+                        {part}
+                      </span>
+                    )
+                  })
+                })()
               : stage === 1
                 ? binarySegments.map((segment, index) => (
                     <span key={index}>
-                      {index > 0 && index <= binaryConvertedCount ? ' ' : ''}
                       <span
                         className="character-highlight"
-                        style={{ backgroundColor: characterColors[index] }}
+                        style={{ backgroundColor: segmentColors[index] }}
                       >
                         {segment}
                       </span>
+                      {index < binarySegments.length - 1 && <span aria-hidden="true">.</span>}
                     </span>
                   ))
                 : stage === 2
@@ -376,46 +264,16 @@ function App() {
                           <span
                             className="character-highlight"
                             style={{
-                              backgroundColor: characterColors[index < mergedSegmentCount ? 0 : index],
+                              backgroundColor: segmentColors[index < mergedSegmentCount ? 0 : index],
                             }}
                           >
                             {segment}
                           </span>
                         </span>
                       ))
-                : stage === 3 || stage === 4 || stage === 5 || stage === 6 || stage === 7
-                  ? divisionGroups.map((group, index) => (
-                      <span key={index}>
-                        {index > 0 && ' '}
-                        <span
-                          className="character-highlight"
-                          style={{
-                            backgroundColor:
-                              stage === 7 && group.startsWith('=')
-                                ? finalPaddingColor
-                                : index < base64GroupCount - 1
-                                  ? sextetColors[index]
-                                  : characterColors[0],
-                          }}
-                        >
-                          {group}
-                        </span>
-                      </span>
-                    ))
-                  : stage === 8
-                    ? finalOutput
-                  : visualizedText}
+                      : visualizedText}
           </output>
         </div>
-        {stage === 4 && !binaryPaddingNeeded && (
-          <div className="encoding-complete">Padding not needed this time</div>
-        )}
-        {stage === 7 && !finalPaddingNeeded && (
-          <div className="encoding-complete">Padding not needed this time</div>
-        )}
-        {stage === 8 && !isAnimating && (
-          <div className="encoding-complete">Encoding Complete!</div>
-        )}
         <div className="conversion-actions">
           <div className="speed-up-slot">
             {isAnimating && canSpeedUp && (
@@ -423,7 +281,7 @@ function App() {
             )}
           </div>
           <div className="primary-action-slot">
-            {!isAnimating && (stage < 8 ? (
+            {!isAnimating && (stage < 2 ? (
               <button
                 className={stage > 0 ? 'keep-going-button' : undefined}
                 type="button"
