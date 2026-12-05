@@ -277,6 +277,18 @@ function App() {
                       : visualizedText}
           </output>
         </div>
+        <div className="conversion-display">
+          <output className="conversion-result" aria-live="polite">
+            {maskBits && (
+              <span
+                className="character-highlight"
+                style={{ backgroundColor: segmentColors[4] }}
+              >
+                {maskBits}
+              </span>
+            )}
+          </output>
+        </div>
         <div className="conversion-actions">
           <div className="speed-up-slot">
             {isAnimating && canSpeedUp && (
