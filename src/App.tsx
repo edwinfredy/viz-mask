@@ -25,6 +25,7 @@ function App() {
     'Enter Some Text',
     'Converting to Binary',
     'Removing Spaces',
+    'Converting CIDR to Mask Bits',
   ]
 
   useEffect(() => {
@@ -158,6 +159,9 @@ function App() {
         setVisualizedText(animatedText)
       }
     }
+    else if (stage === 2) {
+      setStage(3)
+    }
 
     setIsAnimating(false)
   }
@@ -177,6 +181,7 @@ function App() {
   const isMaskComplete = octets.every(
     (octet) => octet !== '' && Number(octet) <= 255,
   ) && maskBits !== '' && Number(maskBits) <= 32
+  const maskBitsDisplay = stage === 3 ? '1'.repeat(Number(maskBits)) : maskBits
 
   return (
     <>
@@ -257,7 +262,7 @@ function App() {
                       {index < binarySegments.length - 1 && <span aria-hidden="true">.</span>}
                     </span>
                   ))
-                : stage === 2
+                : stage === 2 || stage === 3
                     ? binarySegments.map((segment, index) => (
                         <span key={index}>
                           <span
@@ -279,12 +284,12 @@ function App() {
         </div>
         <div className="conversion-display">
           <output className="conversion-result" aria-live="polite">
-            {maskBits && (
+            {maskBits !== '' && (
               <span
                 className="character-highlight"
                 style={{ backgroundColor: segmentColors[4] }}
               >
-                {maskBits}
+                {maskBitsDisplay}
               </span>
             )}
           </output>
@@ -296,7 +301,7 @@ function App() {
             )}
           </div>
           <div className="primary-action-slot">
-            {!isAnimating && (stage < 2 ? (
+            {!isAnimating && (stage < 3 ? (
               <button
                 className={stage > 0 ? 'keep-going-button' : undefined}
                 type="button"
