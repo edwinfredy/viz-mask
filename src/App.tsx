@@ -281,7 +281,7 @@ function App() {
     <>
       <main className="text-entry">
         <h1>VizMask</h1>
-        <h2>A Simple Base64 Encoding Visualizer</h2>
+        <h2>A Simple Network Subnet Mask Visualizer</h2>
         <label htmlFor="text-input">Type something:</label>
         <textarea
           id="text-input"

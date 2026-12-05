@@ -1,8 +1,6 @@
 # VizMask
 
-VizMask is an interactive Base64 encoding visualizer. Enter text and step through
-how it is encoded, with each character's data highlighted as it moves through
-the conversion.
+VizMask is a simple network subnet mask visualizer.
 
 ## How to use
 
