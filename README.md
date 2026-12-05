@@ -4,18 +4,21 @@ VizMask is a simple network subnet mask visualizer.
 
 ## How to use
 
-1. Enter text in the input box and select **Visualize**.
-2. Select **Keep Going** to advance through each stage:
-   - Encode each character as its UTF-8 bytes and display the bytes in binary.
-   - Join the binary data and divide it into 6-bit groups.
-   - Pad the final group with zero bits when needed.
-   - Convert each group to a decimal value and map it to a Base64 character.
-   - Add `=` padding to complete the final Base64 block.
-3. Once the animation has been running for a short time, select **Speed Up** to
-   skip the remaining pauses.
-4. Select **Start Over** after the final stage to enter new text.
+1. Enter an IPv4 address using the four octet fields. Each octet must be between
+   0 and 255.
+2. Enter a prefix length between 0 and 32.
+3. Select **Visualize**, then select **Keep Going** to advance through the
+   visualization:
+   - Convert each IP octet to an 8-bit binary value.
+   - Remove the octet delimiters.
+   - Expand the prefix length into subnet-mask bits and pad the mask to 32 bits.
+   - AND the IP address with the subnet mask to calculate the network address.
+   - Restore the octet delimiters and convert both results back to decimal.
+   - Identify the network address and subnet mask in the two result displays.
+4. Select **Speed Up** when it appears to skip remaining animation pauses.
+5. Select **Start Over** after the final stage to enter another address.
 
-The conversion runs in your browser; the app does not send the entered text to
+All calculations run in your browser; the app does not send entered values to
 a server.
 
 ## Run locally
