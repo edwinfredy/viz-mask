@@ -13,7 +13,6 @@ function App() {
   const [paddingColor, setPaddingColor] = useState('')
   const [paddedZeroCount, setPaddedZeroCount] = useState(0)
   const [andResult, setAndResult] = useState('')
-  const [andProgress, setAndProgress] = useState(0)
   const [activeAndIndex, setActiveAndIndex] = useState(-1)
   const [segmentColors, setSegmentColors] = useState<string[]>([])
   const [visualizedText, setVisualizedText] = useState('')
@@ -104,7 +103,6 @@ function App() {
     setPaddingColor('')
     setPaddedZeroCount(0)
     setAndResult('')
-    setAndProgress(0)
     setActiveAndIndex(-1)
     setStage(0)
   }
@@ -219,7 +217,6 @@ function App() {
       const mask = `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`
       const resultBits = Array.from(ipBits)
       setAndResult(ipBits)
-      setAndProgress(0)
       setStage(5)
 
       for (let index = 0; index < mask.length; index += 1) {
@@ -228,7 +225,6 @@ function App() {
         resultBits[index] =
           resultBits[index] === '1' && mask[index] === '1' ? '1' : '0'
         setAndResult(resultBits.join(''))
-        setAndProgress(index + 1)
       }
 
       setActiveAndIndex(-1)
@@ -324,7 +320,7 @@ function App() {
               : stage === 5
                 ? Array.from(andResult, (bit, index) => (
                     <span
-                      className="character-highlight"
+                      className="character-highlight and-result-bit"
                       key={index}
                       style={{ backgroundColor: segmentColors[0] }}
                     >
@@ -368,17 +364,28 @@ function App() {
             {stage === 5 ? (
               Array.from(
                 `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`,
-                (bit, index) => (
-                  <span
-                    className={`character-highlight and-bit${index === activeAndIndex ? ' and-moving-bit' : ''}${index < andProgress ? ' and-consumed' : ''}`}
-                    key={index}
-                    style={{
-                      backgroundColor: bit === '1' ? segmentColors[4] : paddingColor,
-                    }}
-                  >
-                    {bit}
-                  </span>
-                ),
+                (bit, index) => {
+                  const backgroundColor =
+                    bit === '1' ? segmentColors[4] : paddingColor
+                  return (
+                    <span
+                      className="character-highlight and-bit"
+                      key={index}
+                      style={{ backgroundColor }}
+                    >
+                      {bit}
+                      {index === activeAndIndex && (
+                        <span
+                          aria-hidden="true"
+                          className="character-highlight and-moving-bit-copy"
+                          style={{ backgroundColor }}
+                        >
+                          {bit}
+                        </span>
+                      )}
+                    </span>
+                  )
+                },
               )
             ) : maskBits !== '' && stage >= 4 ? (
               <>
@@ -435,7 +442,6 @@ function App() {
                   setPaddingColor('')
                   setPaddedZeroCount(0)
                   setAndResult('')
-                  setAndProgress(0)
                   setActiveAndIndex(-1)
                   handleTextChange('')
                 }}

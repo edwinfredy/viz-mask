@@ -145,19 +145,23 @@
 
 .and-bit {
   display: inline-block;
-}
-
-.and-moving-bit {
   position: relative;
+}
+
+.and-result-bit {
+  display: inline-block;
+}
+
+.and-moving-bit-copy {
+  position: absolute;
+  top: 0;
+  left: 0;
   z-index: 1;
-  animation: and-bit-move-up 160ms ease-in forwards;
+  pointer-events: none;
+  animation: and-bit-copy-move-up 160ms ease-in forwards;
 }
 
-.and-consumed {
-  visibility: hidden;
-}
-
-@keyframes and-bit-move-up {
+@keyframes and-bit-copy-move-up {
   to {
     opacity: 0;
     transform: translateY(-122px);
