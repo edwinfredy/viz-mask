@@ -9,6 +9,9 @@ function App() {
   const [text, setText] = useState('')
   const [octets, setOctets] = useState(['', '', '', ''])
   const [maskBits, setMaskBits] = useState('')
+  const [animatedMaskBits, setAnimatedMaskBits] = useState('')
+  const [paddingColor, setPaddingColor] = useState('')
+  const [paddedZeroCount, setPaddedZeroCount] = useState(0)
   const [segmentColors, setSegmentColors] = useState<string[]>([])
   const [visualizedText, setVisualizedText] = useState('')
   const [binarySegments, setBinarySegments] = useState<string[]>([])
@@ -26,6 +29,7 @@ function App() {
     'Converting to Binary',
     'Removing Spaces',
     'Converting CIDR to Mask Bits',
+    'Padding Mask to 32 Bits',
   ]
 
   useEffect(() => {
@@ -93,6 +97,8 @@ function App() {
     ])
     setBinarySegments([])
     setMergedSegmentCount(0)
+    setPaddingColor('')
+    setPaddedZeroCount(0)
     setStage(0)
   }
 
@@ -117,6 +123,7 @@ function App() {
     const nextMaskBits =
       digitsOnly === '' ? '' : String(Math.min(Number(digitsOnly), 32))
     setMaskBits(nextMaskBits)
+    setAnimatedMaskBits(nextMaskBits)
     handleTextChange(
       `${octets.join('.')}${nextMaskBits !== '' ? `/${nextMaskBits}` : ''}`,
     )
@@ -160,7 +167,45 @@ function App() {
       }
     }
     else if (stage === 2) {
+      const bitCount = Number(maskBits)
+      const animationDuration = 1000
+      const animationStart = performance.now()
+      setAnimatedMaskBits(maskBits)
       setStage(3)
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 40))
+
+      while (true) {
+        const elapsed = Math.min(performance.now() - animationStart, animationDuration)
+        const settledBitCount = Math.floor((elapsed / animationDuration) * bitCount)
+        const currentBits = Array.from({ length: bitCount }, (_, index) =>
+          index < settledBitCount ? '1' : Math.random() < 0.5 ? '0' : '1',
+        ).join('')
+        setAnimatedMaskBits(currentBits)
+
+        if (elapsed >= animationDuration) break
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 40))
+      }
+
+      setAnimatedMaskBits('1'.repeat(bitCount))
+    }
+    else if (stage === 3) {
+      const bitCount = Number(maskBits)
+      const zeroCount = 32 - bitCount
+      const animationDuration = 1000
+      const animationStart = performance.now()
+      setPaddingColor(createHighlightColor())
+      setPaddedZeroCount(0)
+      setStage(4)
+
+      while (zeroCount > 0) {
+        const elapsed = Math.min(performance.now() - animationStart, animationDuration)
+        setPaddedZeroCount(Math.floor((elapsed / animationDuration) * zeroCount))
+
+        if (elapsed >= animationDuration) break
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 40))
+      }
+
+      setPaddedZeroCount(zeroCount)
     }
 
     setIsAnimating(false)
@@ -181,7 +226,7 @@ function App() {
   const isMaskComplete = octets.every(
     (octet) => octet !== '' && Number(octet) <= 255,
   ) && maskBits !== '' && Number(maskBits) <= 32
-  const maskBitsDisplay = stage === 3 ? '1'.repeat(Number(maskBits)) : maskBits
+  const maskBitsDisplay = stage >= 3 ? animatedMaskBits : maskBits
 
   return (
     <>
@@ -262,7 +307,7 @@ function App() {
                       {index < binarySegments.length - 1 && <span aria-hidden="true">.</span>}
                     </span>
                   ))
-                : stage === 2 || stage === 3
+                : stage >= 2
                     ? binarySegments.map((segment, index) => (
                         <span key={index}>
                           <span
@@ -284,14 +329,33 @@ function App() {
         </div>
         <div className="conversion-display">
           <output className="conversion-result" aria-live="polite">
-            {maskBits !== '' && (
+            {maskBits !== '' && stage >= 4 ? (
+              <>
+                {Number(maskBits) > 0 && (
+                  <span
+                    className="character-highlight"
+                    style={{ backgroundColor: segmentColors[4] }}
+                  >
+                    {'1'.repeat(Number(maskBits))}
+                  </span>
+                )}
+                {paddedZeroCount > 0 && (
+                  <span
+                    className="character-highlight"
+                    style={{ backgroundColor: paddingColor }}
+                  >
+                    {'0'.repeat(paddedZeroCount)}
+                  </span>
+                )}
+              </>
+            ) : maskBits !== '' ? (
               <span
                 className="character-highlight"
                 style={{ backgroundColor: segmentColors[4] }}
               >
                 {maskBitsDisplay}
               </span>
-            )}
+            ) : null}
           </output>
         </div>
         <div className="conversion-actions">
@@ -301,7 +365,7 @@ function App() {
             )}
           </div>
           <div className="primary-action-slot">
-            {!isAnimating && (stage < 3 ? (
+            {!isAnimating && (stage < 4 ? (
               <button
                 className={stage > 0 ? 'keep-going-button' : undefined}
                 type="button"
@@ -316,6 +380,9 @@ function App() {
                 onClick={() => {
                   setOctets(['', '', '', ''])
                   setMaskBits('')
+                  setAnimatedMaskBits('')
+                  setPaddingColor('')
+                  setPaddedZeroCount(0)
                   handleTextChange('')
                 }}
               >
