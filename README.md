@@ -1,6 +1,6 @@
-# Viz64
+# VizMask
 
-Viz64 is an interactive Base64 encoding visualizer. Enter text and step through
+VizMask is an interactive Base64 encoding visualizer. Enter text and step through
 how it is encoded, with each character's data highlighted as it moves through
 the conversion.
 

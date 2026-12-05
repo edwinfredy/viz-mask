@@ -280,7 +280,7 @@ function App() {
   return (
     <>
       <main className="text-entry">
-        <h1>Viz64</h1>
+        <h1>VizMask</h1>
         <h2>A Simple Base64 Encoding Visualizer</h2>
         <label htmlFor="text-input">Type something:</label>
         <textarea

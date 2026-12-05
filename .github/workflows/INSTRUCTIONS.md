@@ -2,7 +2,7 @@
 
 ## Overview
 
-Viz64 is a React and TypeScript Base64 encoding visualizer built with Vite. The
+VizMask is a React and TypeScript Base64 encoding visualizer built with Vite. The
 application runs entirely in the browser.
 
 ## Development
