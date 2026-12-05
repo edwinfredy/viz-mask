@@ -577,7 +577,7 @@ function App() {
       <footer className="github-footer">
         <span>by Edwin Fredy</span>
         <a
-          href="https://github.com/edwinfredy/base64-visualizer"
+          href="https://github.com/edwinfredy/viz-mask"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="View this project on GitHub"
