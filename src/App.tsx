@@ -139,22 +139,22 @@ function App() {
         await delay()
         binaryGroups.push(characters[index])
         setBinarySegments([...binaryGroups, ...octets.slice(index + 1)])
-        const remainingText = octets.slice(index + 1).join(' ')
+        const remainingText = octets.slice(index + 1).join('.')
         setVisualizedText(
-          `${binaryGroups.join(' ')}${remainingText ? ` ${remainingText}` : ''}`,
+          `${binaryGroups.join('.')}${remainingText ? `.${remainingText}` : ''}`,
         )
       }
     }
 
     else if (stage === 1) {
       setStage(2)
-      setMergedSegmentCount(1)
+      setMergedSegmentCount(0)
       let animatedText = visualizedText
-      const spaceCount = visualizedText.split(' ').length - 1
-      for (let index = 0; index < spaceCount; index += 1) {
+      const periodCount = visualizedText.split('.').length - 1
+      for (let index = 0; index < periodCount; index += 1) {
         await delay()
-        animatedText = animatedText.replace(' ', '')
-        setMergedSegmentCount(index + 2)
+        animatedText = animatedText.replace('.', '')
+        setMergedSegmentCount(index + 1)
         setVisualizedText(animatedText)
       }
     }
@@ -226,9 +226,9 @@ function App() {
             {stage === 0
               ? (() => {
                   let segmentIndex = 0
-                  return text.split(/([./])/).map((part, index) => {
+                  return text.split('/')[0].split(/([.])/).map((part, index) => {
                     if (!part) return null
-                    if (part === '.' || part === '/') {
+                    if (part === '.') {
                       return <span key={index}>{part}</span>
                     }
 
@@ -260,15 +260,18 @@ function App() {
                 : stage === 2
                     ? binarySegments.map((segment, index) => (
                         <span key={index}>
-                          {index > 0 && index >= mergedSegmentCount ? ' ' : ''}
                           <span
                             className="character-highlight"
                             style={{
-                              backgroundColor: segmentColors[index < mergedSegmentCount ? 0 : index],
+                              backgroundColor: segmentColors[index <= mergedSegmentCount ? 0 : index],
                             }}
                           >
                             {segment}
                           </span>
+                          {index < binarySegments.length - 1 &&
+                            index >= mergedSegmentCount && (
+                              <span aria-hidden="true">.</span>
+                            )}
                         </span>
                       ))
                       : visualizedText}
