@@ -43,6 +43,6 @@ npm run preview # Serve the production build locally
 ## Deployment
 
 The GitHub Actions workflow builds and deploys the site to GitHub Pages when
-changes are pushed to `master`; it can also be started manually from the
+changes are pushed to `main`; it can also be started manually from the
 Actions tab. Set **Settings → Pages → Build and deployment → Source** to
 **GitHub Actions** in the repository.
