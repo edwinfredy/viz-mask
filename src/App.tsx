@@ -12,6 +12,9 @@ function App() {
   const [animatedMaskBits, setAnimatedMaskBits] = useState('')
   const [paddingColor, setPaddingColor] = useState('')
   const [paddedZeroCount, setPaddedZeroCount] = useState(0)
+  const [andResult, setAndResult] = useState('')
+  const [andProgress, setAndProgress] = useState(0)
+  const [activeAndIndex, setActiveAndIndex] = useState(-1)
   const [segmentColors, setSegmentColors] = useState<string[]>([])
   const [visualizedText, setVisualizedText] = useState('')
   const [binarySegments, setBinarySegments] = useState<string[]>([])
@@ -30,6 +33,7 @@ function App() {
     'Removing Spaces',
     'Converting CIDR to Mask Bits',
     'Padding Mask to 32 Bits',
+    'ANDing bits',
   ]
 
   useEffect(() => {
@@ -48,7 +52,7 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [isAnimating])
 
-  function delay() {
+  function delay(duration = 500) {
     if (skipRemainingDelaysRef.current) return Promise.resolve()
 
     return new Promise<void>((resolve) => {
@@ -56,7 +60,7 @@ function App() {
         pendingDelayRef.current = null
         pendingDelayTimerRef.current = null
         resolve()
-      }, 500)
+      }, duration)
       timers.current.push(timer)
       pendingDelayRef.current = resolve
       pendingDelayTimerRef.current = timer
@@ -99,6 +103,9 @@ function App() {
     setMergedSegmentCount(0)
     setPaddingColor('')
     setPaddedZeroCount(0)
+    setAndResult('')
+    setAndProgress(0)
+    setActiveAndIndex(-1)
     setStage(0)
   }
 
@@ -207,6 +214,25 @@ function App() {
 
       setPaddedZeroCount(zeroCount)
     }
+    else if (stage === 4) {
+      const ipBits = binarySegments.join('')
+      const mask = `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`
+      const resultBits = Array.from(ipBits)
+      setAndResult(ipBits)
+      setAndProgress(0)
+      setStage(5)
+
+      for (let index = 0; index < mask.length; index += 1) {
+        setActiveAndIndex(index)
+        await delay(160)
+        resultBits[index] =
+          resultBits[index] === '1' && mask[index] === '1' ? '1' : '0'
+        setAndResult(resultBits.join(''))
+        setAndProgress(index + 1)
+      }
+
+      setActiveAndIndex(-1)
+    }
 
     setIsAnimating(false)
   }
@@ -295,7 +321,17 @@ function App() {
                     )
                   })
                 })()
-              : stage === 1
+              : stage === 5
+                ? Array.from(andResult, (bit, index) => (
+                    <span
+                      className="character-highlight"
+                      key={index}
+                      style={{ backgroundColor: segmentColors[0] }}
+                    >
+                      {bit}
+                    </span>
+                  ))
+                : stage === 1
                 ? binarySegments.map((segment, index) => (
                     <span key={index}>
                       <span
@@ -329,7 +365,22 @@ function App() {
         </div>
         <div className="conversion-display">
           <output className="conversion-result" aria-live="polite">
-            {maskBits !== '' && stage >= 4 ? (
+            {stage === 5 ? (
+              Array.from(
+                `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`,
+                (bit, index) => (
+                  <span
+                    className={`character-highlight and-bit${index === activeAndIndex ? ' and-moving-bit' : ''}${index < andProgress ? ' and-consumed' : ''}`}
+                    key={index}
+                    style={{
+                      backgroundColor: bit === '1' ? segmentColors[4] : paddingColor,
+                    }}
+                  >
+                    {bit}
+                  </span>
+                ),
+              )
+            ) : maskBits !== '' && stage >= 4 ? (
               <>
                 {Number(maskBits) > 0 && (
                   <span
@@ -365,7 +416,7 @@ function App() {
             )}
           </div>
           <div className="primary-action-slot">
-            {!isAnimating && (stage < 4 ? (
+            {!isAnimating && (stage < 5 ? (
               <button
                 className={stage > 0 ? 'keep-going-button' : undefined}
                 type="button"
@@ -383,6 +434,9 @@ function App() {
                   setAnimatedMaskBits('')
                   setPaddingColor('')
                   setPaddedZeroCount(0)
+                  setAndResult('')
+                  setAndProgress(0)
+                  setActiveAndIndex(-1)
                   handleTextChange('')
                 }}
               >

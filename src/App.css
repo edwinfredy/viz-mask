@@ -143,6 +143,27 @@
   box-decoration-break: clone;
 }
 
+.and-bit {
+  display: inline-block;
+}
+
+.and-moving-bit {
+  position: relative;
+  z-index: 1;
+  animation: and-bit-move-up 160ms ease-in forwards;
+}
+
+.and-consumed {
+  visibility: hidden;
+}
+
+@keyframes and-bit-move-up {
+  to {
+    opacity: 0;
+    transform: translateY(-122px);
+  }
+}
+
 .encoding-complete {
   color: var(--text-color);
   font-size: 0.875rem;
