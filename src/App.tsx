@@ -9,6 +9,8 @@ function createHighlightColor() {
 
 function App() {
   const [text, setText] = useState('')
+  const [octets, setOctets] = useState(['', '', '', ''])
+  const [maskBits, setMaskBits] = useState('')
   const [visualizedText, setVisualizedText] = useState('')
   const [characterColors, setCharacterColors] = useState<string[]>([])
   const [sextetColors, setSextetColors] = useState<string[]>([])
@@ -117,6 +119,25 @@ function App() {
     setBinaryPaddingNeeded(false)
     setFinalPaddingNeeded(false)
     setStage(0)
+  }
+
+  function handleOctetChange(index: number, value: string) {
+    if (isAnimating) return
+
+    const digitsOnly = value.replace(/\D/g, '').slice(0, 3)
+    const octetValue =
+      digitsOnly === '' ? '' : String(Math.min(Number(digitsOnly), 255))
+    const nextOctets = [...octets]
+    nextOctets[index] = octetValue
+    setOctets(nextOctets)
+    handleTextChange(nextOctets.join('.'))
+  }
+
+  function handleMaskBitsChange(value: string) {
+    if (isAnimating) return
+
+    const digitsOnly = value.replace(/\D/g, '').slice(0, 2)
+    setMaskBits(digitsOnly === '' ? '' : String(Math.min(Number(digitsOnly), 32)))
   }
 
   async function keepGoing() {
@@ -277,20 +298,52 @@ function App() {
     )
   })
 
+  const isMaskComplete = octets.every(
+    (octet) => octet !== '' && Number(octet) <= 255,
+  ) && maskBits !== '' && Number(maskBits) <= 32
+
   return (
     <>
       <main className="text-entry">
         <h1>VizMask</h1>
         <h2>A Simple Network Subnet Mask Visualizer</h2>
-        <label htmlFor="text-input">Type something:</label>
-        <textarea
-          id="text-input"
-          name="text"
-          placeholder="Enter some text..."
-          value={text}
-          disabled={isAnimating}
-          onChange={(event) => handleTextChange(event.target.value)}
-          />
+        <label>Enter an IP Address:</label>
+        <div className="address-input-region">
+          <div className="octet-inputs">
+            {octets.map((octet, index) => (
+              <div className="octet-input" key={index}>
+                <input
+                  id={`octet-${index + 1}`}
+                  name={`octet-${index + 1}`}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={3}
+                  aria-label={`Octet ${index + 1}`}
+                  value={octet}
+                  disabled={isAnimating}
+                  onChange={(event) => handleOctetChange(index, event.target.value)}
+                />
+                {index < 3 && <span aria-hidden="true">.</span>}
+              </div>
+            ))}
+          </div>
+          <div className="mask-bits-input">
+            <span aria-hidden="true">/</span>
+            <input
+              id="mask-bits"
+              name="mask-bits"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={2}
+              aria-label="Number of mask bits"
+              value={maskBits}
+              disabled={isAnimating}
+              onChange={(event) => handleMaskBitsChange(event.target.value)}
+            />
+          </div>
+        </div>
         {stage > 0 && <h3 className="conversion-stage">{stages[stage]}</h3>}
         <div className="conversion-display" aria-live="polite">
           <output className="conversion-result">
@@ -375,12 +428,21 @@ function App() {
                 className={stage > 0 ? 'keep-going-button' : undefined}
                 type="button"
                 onClick={keepGoing}
-                disabled={stage === 0 && !text}
+                disabled={stage === 0 && (!text || !isMaskComplete)}
               >
                 {stage === 0 ? 'Visualize' : 'Keep Going'}
               </button>
             ) : (
-              <button type="button" onClick={() => handleTextChange('')}>Start Over</button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOctets(['', '', '', ''])
+                  setMaskBits('')
+                  handleTextChange('')
+                }}
+              >
+                Start Over
+              </button>
             ))}
           </div>
         </div>

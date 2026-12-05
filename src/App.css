@@ -24,36 +24,91 @@
   font-weight: 600;
 }
 
-.text-entry textarea {
+.address-input-region {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(72px, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.octet-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.mask-bits-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.mask-bits-input input {
   width: 100%;
-  min-height: 180px;
-  padding: 14px 16px;
+  min-width: 0;
+  height: 48px;
+  padding: 10px 8px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: var(--surface-background);
   color: var(--text-color);
   font: inherit;
-  line-height: 1.5;
-  resize: vertical;
+  text-align: center;
   box-sizing: border-box;
 }
 
-.text-entry textarea::placeholder {
+.mask-bits-input input::placeholder {
   color: var(--placeholder-color);
 }
 
-.text-entry textarea[readonly] {
-  background: var(--surface-muted);
-  resize: none;
-}
-
-.text-entry textarea:focus-visible {
+.mask-bits-input input:focus-visible {
   outline: 3px solid var(--focus-outline);
   outline-offset: 2px;
   border-color: var(--focus-border);
 }
 
-.text-entry textarea:disabled {
+.mask-bits-input input:disabled {
+  background: var(--surface-muted);
+  cursor: wait;
+}
+
+.octet-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.octet-input input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 10px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-background);
+  color: var(--text-color);
+  font: inherit;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.octet-input input::placeholder {
+  color: var(--placeholder-color);
+}
+
+.octet-input input:focus-visible {
+  outline: 3px solid var(--focus-outline);
+  outline-offset: 2px;
+  border-color: var(--focus-border);
+}
+
+.octet-input input:disabled {
   background: var(--surface-muted);
   cursor: wait;
 }
