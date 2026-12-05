@@ -14,6 +14,7 @@ function App() {
   const [paddedZeroCount, setPaddedZeroCount] = useState(0)
   const [andResult, setAndResult] = useState('')
   const [activeAndIndex, setActiveAndIndex] = useState(-1)
+  const [delimiterCount, setDelimiterCount] = useState(0)
   const [segmentColors, setSegmentColors] = useState<string[]>([])
   const [visualizedText, setVisualizedText] = useState('')
   const [binarySegments, setBinarySegments] = useState<string[]>([])
@@ -33,6 +34,7 @@ function App() {
     'Converting CIDR to Mask Bits',
     'Padding Mask to 32 Bits',
     'ANDing bits',
+    'Returning Octet Delimiters',
   ]
 
   useEffect(() => {
@@ -104,6 +106,7 @@ function App() {
     setPaddedZeroCount(0)
     setAndResult('')
     setActiveAndIndex(-1)
+    setDelimiterCount(0)
     setStage(0)
   }
 
@@ -229,6 +232,14 @@ function App() {
 
       setActiveAndIndex(-1)
     }
+    else if (stage === 5) {
+      setStage(6)
+      setDelimiterCount(0)
+      for (let index = 0; index < 3; index += 1) {
+        await delay()
+        setDelimiterCount(index + 1)
+      }
+    }
 
     setIsAnimating(false)
   }
@@ -327,6 +338,22 @@ function App() {
                       {bit}
                     </span>
                   ))
+                : stage === 6
+                  ? Array.from(andResult, (bit, index) => (
+                      <span key={index}>
+                        <span
+                          className="character-highlight and-result-bit"
+                          style={{ backgroundColor: segmentColors[0] }}
+                        >
+                          {bit}
+                        </span>
+                        {(index + 1) % 8 === 0 &&
+                          index < 31 &&
+                          (index + 1) / 8 <= delimiterCount && (
+                            <span aria-hidden="true">.</span>
+                          )}
+                      </span>
+                    ))
                 : stage === 1
                 ? binarySegments.map((segment, index) => (
                     <span key={index}>
@@ -361,28 +388,35 @@ function App() {
         </div>
         <div className="conversion-display">
           <output className="conversion-result" aria-live="polite">
-            {stage === 5 ? (
+            {stage === 5 || stage === 6 ? (
               Array.from(
                 `${'1'.repeat(Number(maskBits))}${'0'.repeat(32 - Number(maskBits))}`,
                 (bit, index) => {
                   const backgroundColor =
                     bit === '1' ? segmentColors[4] : paddingColor
                   return (
-                    <span
-                      className="character-highlight and-bit"
-                      key={index}
-                      style={{ backgroundColor }}
-                    >
-                      {bit}
-                      {index === activeAndIndex && (
-                        <span
-                          aria-hidden="true"
-                          className="character-highlight and-moving-bit-copy"
-                          style={{ backgroundColor }}
-                        >
-                          {bit}
-                        </span>
-                      )}
+                    <span key={index}>
+                      <span
+                        className="character-highlight and-bit"
+                        style={{ backgroundColor }}
+                      >
+                        {bit}
+                        {stage === 5 && index === activeAndIndex && (
+                          <span
+                            aria-hidden="true"
+                            className="character-highlight and-moving-bit-copy"
+                            style={{ backgroundColor }}
+                          >
+                            {bit}
+                          </span>
+                        )}
+                      </span>
+                      {stage === 6 &&
+                        (index + 1) % 8 === 0 &&
+                        index < 31 &&
+                        (index + 1) / 8 <= delimiterCount && (
+                          <span aria-hidden="true">.</span>
+                        )}
                     </span>
                   )
                 },
@@ -423,7 +457,7 @@ function App() {
             )}
           </div>
           <div className="primary-action-slot">
-            {!isAnimating && (stage < 5 ? (
+            {!isAnimating && (stage < 6 ? (
               <button
                 className={stage > 0 ? 'keep-going-button' : undefined}
                 type="button"
@@ -443,6 +477,7 @@ function App() {
                   setPaddedZeroCount(0)
                   setAndResult('')
                   setActiveAndIndex(-1)
+                  setDelimiterCount(0)
                   handleTextChange('')
                 }}
               >
